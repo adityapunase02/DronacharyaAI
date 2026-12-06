@@ -5,9 +5,10 @@ import { checkUser } from "@/lib/checkUser";
 import { db } from "@/lib/prisma";
 import { auth } from "@clerk/nextjs/server";
 import { GoogleGenerativeAI } from "@google/generative-ai";
+import { GEMINI_MODEL } from "@/lib/gemini";
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+const model = genAI.getGenerativeModel({ model: GEMINI_MODEL });
 
 export async function generateQuiz() {
   const { userId } = await auth();
@@ -50,7 +51,9 @@ export async function generateQuiz() {
     const result = await model.generateContent(prompt);
     const response = result.response;
     const text = response.text();
-    const cleanedText = text.replace(/```(?:json)?\n?/g, "").trim();
+    const stripped = text.replace(/```(?:json)?\n?/g, "").trim();
+  // keep only the JSON object, in case the model adds text around it
+  const cleanedText = stripped.slice(stripped.indexOf("{"), stripped.lastIndexOf("}") + 1);
     const quiz = JSON.parse(cleanedText);
 
     return quiz.questions;
