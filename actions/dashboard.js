@@ -5,7 +5,7 @@ import { checkUser } from "@/lib/checkUser";
 import { db } from "@/lib/prisma";
 import { auth } from "@clerk/nextjs/server";
 import { GoogleGenerativeAI } from "@google/generative-ai";
-import { GEMINI_MODEL, GEMINI_REQUEST_OPTIONS } from "@/lib/gemini";
+import { GEMINI_MODEL, GEMINI_REQUEST_OPTIONS, jsonRequest } from "@/lib/gemini";
 import { includes } from "zod";
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
@@ -32,7 +32,7 @@ export const generateAIInsights = async (industry) => {
           Include at least 5 skills and trends.
         `;
 
-  const result = await model.generateContent(prompt);
+  const result = await model.generateContent(jsonRequest(prompt));
   const response = result.response;
   const text = response.text();
 
