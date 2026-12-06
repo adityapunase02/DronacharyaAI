@@ -9,6 +9,7 @@ import { checkUser } from "@/lib/checkUser";
 export async function updateUser(data) {
   const { userId } = await auth();
   if (!userId) throw new Error("Unauthorized");
+  await checkUser(); // ensure DB row exists for this Clerk user
 
   const user = await db.user.findUnique({
     where: { clerkUserId: userId },
@@ -71,7 +72,6 @@ export async function updateUser(data) {
 export async function getUserOnboardingStatus() {
   const { userId } = await auth();
   if (!userId) throw new Error("Unauthorized");
-
   // Creates the DB row on first visit if it doesn't exist yet
   const user = await checkUser();
 

@@ -1,5 +1,7 @@
 "use server";
 
+import { checkUser } from "@/lib/checkUser";
+
 import { db } from "@/lib/prisma";
 import { auth } from "@clerk/nextjs/server";
 import { GoogleGenerativeAI } from "@google/generative-ai";
@@ -10,6 +12,7 @@ const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
 export async function generateCoverLetter(data) {
   const { userId } = await auth();
   if (!userId) throw new Error("Unauthorized");
+  await checkUser(); // ensure DB row exists for this Clerk user
 
   const user = await db.user.findUnique({
     where: { clerkUserId: userId },
@@ -68,6 +71,7 @@ export async function generateCoverLetter(data) {
 export async function getCoverLetters() {
   const { userId } = await auth();
   if (!userId) throw new Error("Unauthorized");
+  await checkUser(); // ensure DB row exists for this Clerk user
 
   const user = await db.user.findUnique({
     where: { clerkUserId: userId },
@@ -88,6 +92,7 @@ export async function getCoverLetters() {
 export async function getCoverLetter(id) {
   const { userId } = await auth();
   if (!userId) throw new Error("Unauthorized");
+  await checkUser(); // ensure DB row exists for this Clerk user
 
   const user = await db.user.findUnique({
     where: { clerkUserId: userId },
@@ -106,6 +111,7 @@ export async function getCoverLetter(id) {
 export async function deleteCoverLetter(id) {
   const { userId } = await auth();
   if (!userId) throw new Error("Unauthorized");
+  await checkUser(); // ensure DB row exists for this Clerk user
 
   const user = await db.user.findUnique({
     where: { clerkUserId: userId },

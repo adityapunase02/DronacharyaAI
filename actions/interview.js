@@ -1,5 +1,7 @@
 "use server";
 
+import { checkUser } from "@/lib/checkUser";
+
 import { db } from "@/lib/prisma";
 import { auth } from "@clerk/nextjs/server";
 import { GoogleGenerativeAI } from "@google/generative-ai";
@@ -10,6 +12,7 @@ const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
 export async function generateQuiz() {
   const { userId } = await auth();
   if (!userId) throw new Error("Unauthorized");
+  await checkUser(); // ensure DB row exists for this Clerk user
 
   const user = await db.user.findUnique({
     where: { clerkUserId: userId },
@@ -60,6 +63,7 @@ export async function generateQuiz() {
 export async function saveQuizResult(questions, answers, score) {
   const { userId } = await auth();
   if (!userId) throw new Error("Unauthorized");
+  await checkUser(); // ensure DB row exists for this Clerk user
 
   const user = await db.user.findUnique({
     where: { clerkUserId: userId },
@@ -131,6 +135,7 @@ export async function saveQuizResult(questions, answers, score) {
 export async function getAssessments() {
   const { userId } = await auth();
   if (!userId) throw new Error("Unauthorized");
+  await checkUser(); // ensure DB row exists for this Clerk user
 
   const user = await db.user.findUnique({
     where: { clerkUserId: userId },
