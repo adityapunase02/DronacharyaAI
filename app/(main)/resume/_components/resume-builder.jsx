@@ -111,23 +111,62 @@ export default function ResumeBuilder({ initialContent }) {
 
   const generatePDF = async () => {
     setIsGenerating(true);
+    let clone;
     try {
-      const html2pdf = (await import("html2pdf.js")).default; // ✅ Dynamic import
-      const element = document.getElementById("resume-pdf");
+      // html2canvas-pro understands Tailwind v4's oklch() colors; the old
+      // html2canvas inside html2pdf.js crashed on them.
+      const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
+        import("html2canvas-pro"),
+        import("jspdf"),
+      ]);
 
-      const opt = {
-        margin: [15, 15],
-        filename: "resume.pdf",
-        image: { type: "jpeg", quality: 0.98 },
-        html2canvas: { scale: 2 },
-        jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
-      };
+      // The PDF source lives in a display:none wrapper, so render a visible
+      // off-screen copy at roughly A4 width.
+      const source = document.getElementById("resume-pdf");
+      clone = source.cloneNode(true);
+      clone.style.cssText =
+        "position:fixed;left:-10000px;top:0;width:720px;background:#ffffff;color:#000000;";
+      document.body.appendChild(clone);
 
-      await html2pdf().set(opt).from(element).save();
+      const canvas = await html2canvas(clone, {
+        scale: 2,
+        backgroundColor: "#ffffff",
+        useCORS: true,
+      });
+
+      // Slice the tall canvas into A4 pages with 15mm margins.
+      const pdf = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
+      const margin = 15;
+      const imgWidth = 210 - margin * 2;
+      const pageHeightMm = 297 - margin * 2;
+      const pxPerMm = canvas.width / imgWidth;
+      const pageHeightPx = Math.floor(pageHeightMm * pxPerMm);
+
+      for (let y = 0, page = 0; y < canvas.height; y += pageHeightPx, page++) {
+        const sliceHeight = Math.min(pageHeightPx, canvas.height - y);
+        const pageCanvas = document.createElement("canvas");
+        pageCanvas.width = canvas.width;
+        pageCanvas.height = sliceHeight;
+        pageCanvas
+          .getContext("2d")
+          .drawImage(canvas, 0, y, canvas.width, sliceHeight, 0, 0, canvas.width, sliceHeight);
+        if (page > 0) pdf.addPage();
+        pdf.addImage(
+          pageCanvas.toDataURL("image/jpeg", 0.98),
+          "JPEG",
+          margin,
+          margin,
+          imgWidth,
+          sliceHeight / pxPerMm
+        );
+      }
+
+      pdf.save("resume.pdf");
     } catch (error) {
       console.error("PDF generation error:", error);
       toast.error("Failed to generate PDF.");
     } finally {
+      clone?.remove();
       setIsGenerating(false);
     }
   };
